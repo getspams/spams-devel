@@ -27,7 +27,7 @@ lst=""
 optc="-O -DNDEBUG"
 #CXX=g++-4.2
 CXX=g++
-PYTHON=$(which python)
+PYTHON=$(command -v python3 || command -v python)
 while [ $# -gt 0 ]; do
     case $1 in
 	-cl) flg_clear=1;;
@@ -41,7 +41,7 @@ while [ $# -gt 0 ]; do
     shift
 done
 
-INC_PYTHON=$($PYTHON -c "from distutils.sysconfig import get_python_inc; print('-I'+get_python_inc())")
+INC_PYTHON=$($PYTHON -c "import sysconfig; print('-I'+sysconfig.get_path('include'))")
 INC="-I. -Ispams/linalg -Ispams/prox -Ispams/decomp -Ispams/dictLearn ${INC_PYTHON}"
 XCCFLAGS=""
 XLINKFLAGS=""
@@ -92,13 +92,17 @@ fi
 
 err=0
 PY_OPT=""
-# if [[ $PYTHON =~ "python3" ]];
-# then
-#     PY_OPT="-py3"
-# fi
+
+SWIG=swig
+command -v "$SWIG" >/dev/null 2>&1 || die "SWIG not found (need swig >= 4.x for Python 3.12+)"
+SWIG_VER=$($SWIG -version 2>/dev/null | awk '/SWIG Version/{print $3}' | head -n 1)
+SWIG_MAJOR=${SWIG_VER%%.*}
+[ -n "$SWIG_MAJOR" ] || die "Could not detect SWIG version"
+[ "$SWIG_MAJOR" -ge 4 ] || die "SWIG >= 4.x required (Python 3.12 removed imp)"
+
 for nom in $lst; do
     [ $flg_swig -ne 0 ] && {
-    	swig -c++ $PY_OPT -python $OPT_DBG -o ${nom}_wrap.cpp $nom.i
+    	$SWIG -c++ $PY_OPT -python $OPT_DBG -o ${nom}_wrap.cpp $nom.i
     	[ $? -ne 0 ] && exit
     }
     if [ -e $nom.cpp ]; then
@@ -109,11 +113,6 @@ for nom in $lst; do
     	obj=${nom}_wrap.o
     fi
 
-    ## patch spams_wrap.cpp
-    if [ "${nom}" = "spams" ]; then
-        patch -i spams_wrap.cpp.patch spams_wrap.cpp
-        # patch -i spams_wrap.py.patch spams_wrap.py
-    fi
 
     $CXX $OPTWIN $CCFLAGS $OMPFLAGS -c $optc -DUSE_BLAS_LIB  $OPT_DBG $INC_PYTHON $INC $src $XCCFLAGS
     err=$?;[ $err -eq 0 ] || break

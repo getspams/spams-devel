@@ -3,6 +3,10 @@
 This files describes the different bash scripts that can be used to test and
 package the Python SPAMS library.
 
+## Requirements
+- Python 3
+- SWIG >= 4.x (Python 3.12 removed the deprecated `imp` module; older SWIG versions generate wrappers that still use it)
+
 
 ### Test package building and installation
 

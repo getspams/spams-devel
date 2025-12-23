@@ -15,7 +15,7 @@
 {
 /* Support older NumPy data type names
 */
-%#if NDARRAY_VERSION < 0x01000000
+%#if (defined(NDARRAY_VERSION) && (NDARRAY_VERSION < 0x01000000)) || (defined(NPY_VERSION) && (NPY_VERSION < 0x01000000))
 %#define NPY_BOOL          PyArray_BOOL
 %#define NPY_BYTE          PyArray_BYTE
 %#define NPY_UBYTE         PyArray_UBYTE
@@ -81,14 +81,14 @@
 /* Macros to extract array attributes.
  */
 %#define is_array(a)            ((a) && PyArray_Check((PyArrayObject *)a))
-%#define array_type(a)          (int)(PyArray_TYPE(a))
+%#define array_type(a)          (int)(PyArray_TYPE((const PyArrayObject *)(a)))
 %#define array_numdims(a)       (((PyArrayObject *)a)->nd)
 %#define array_dimensions(a)    (((PyArrayObject *)a)->dimensions)
 %#define array_size(a,i)        (((PyArrayObject *)a)->dimensions[i])
 %#define array_data(a)          (((PyArrayObject *)a)->data)
-%#define array_is_contiguous(a) (PyArray_ISCONTIGUOUS(a))
-%#define array_is_native(a)     (PyArray_ISNOTSWAPPED(a))
-%#define array_is_fortran(a)    (PyArray_IS_F_CONTIGUOUS(a))
+%#define array_is_contiguous(a) (PyArray_ISCONTIGUOUS((PyArrayObject *)a))
+%#define array_is_native(a)     (PyArray_ISNOTSWAPPED((PyArrayObject *)a))
+%#define array_is_fortran(a)    (PyArray_IS_F_CONTIGUOUS((PyArrayObject *)a))
 }
 
 /**********************************************************************/
@@ -198,7 +198,7 @@
     }
     else
     {
-      py_obj = PyArray_FROMANY(input, typecode, 0, 0, NPY_DEFAULT);
+      py_obj = PyArray_FROMANY(input, typecode, 0, 0, NPY_ARRAY_DEFAULT);
       /* If NULL, PyArray_FromObject will have set python error value.*/
       ary = (PyArrayObject*) py_obj;
       *is_new_object = 1;
@@ -249,7 +249,7 @@
     else
     {
       Py_INCREF(ary->descr);
-      result = (PyArrayObject*) PyArray_FromArray(ary, ary->descr, NPY_FORTRAN);
+      result = (PyArrayObject*) PyArray_FromArray(ary, ary->descr, NPY_ARRAY_F_CONTIGUOUS);
       *is_new_object = 1;
     }
     return result;
@@ -334,7 +334,7 @@
     }
     else
     {
-      py_obj = PyArray_FROMANY(input, typecode, 0, 0, NPY_DEFAULT);
+      py_obj = PyArray_FROMANY(input, typecode, 0, 0, NPY_ARRAY_DEFAULT);
       /* If NULL, PyArray_FromObject will have set python error value.*/
       ary = (PyArrayObject*) py_obj;
       *is_new_object = 1;
@@ -551,7 +551,7 @@
     int i;
     if (array_is_fortran(ary)) return success;
     /* Set the FORTRAN ordered flag */
-    ary->flags = NPY_FARRAY;
+    ary->flags = NPY_ARRAY_FARRAY;
     /* Recompute the strides */
     ary->strides[0] = ary->strides[nd-1];
     for (i=1; i < nd; ++i)
