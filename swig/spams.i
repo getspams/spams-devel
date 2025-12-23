@@ -15,7 +15,7 @@ Use of spams functions should only be done through module spams."
 #define SWIG_FILE_WITH_INIT
 
 #include "spams.h"
-#include "spams/prox/groups-graph.h"
+#include "groups-graph.h"
 
 #ifdef DEBUG
 #include "spams-tst.h"

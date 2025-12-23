@@ -27,7 +27,7 @@ check_mode() {
 [ ! $# -gt 0 ] && usage && die
 
 rmdoc=1
-PYTHON=$(which python2)
+PYTHON=$(command -v python3 || command -v python)
 MODE="standard"
 while [ $# -gt 0 ]; do
     case $1 in
@@ -64,10 +64,6 @@ echo "${fullvers}" > Release-name
 ../setRelease INSTALL-windows.in.md > INSTALL-windows
 
 PY_OPT=""
-# if [[ $PYTHON =~ "python3" ]];
-# then
-#     PY_OPT="-py3"
-# fi
 
 name=spams
 /bin/rm -rf dist
@@ -81,10 +77,14 @@ $CP $(readlink ${name}.h.bak) $WDIR
 
 ## generate interface
 SWIG=swig
+command -v "$SWIG" >/dev/null 2>&1 || die "SWIG not found (need swig >= 4.x for Python 3.12+)"
+SWIG_VER=$($SWIG -version 2>/dev/null | awk '/SWIG Version/{print $3}' | head -n 1)
+SWIG_MAJOR=${SWIG_VER%%.*}
+[ -n "$SWIG_MAJOR" ] || die "Could not detect SWIG version"
+[ "$SWIG_MAJOR" -ge 4 ] || die "SWIG >= 4.x required (Python 3.12 removed imp)"
+
 $SWIG -c++ $PY_OPT -python -DWINDOWS -o ${name}_wrap-windows.cpp ${name}.i
-patch -i ${name}_wrap-windows.cpp.patch ${name}_wrap-windows.cpp
 $SWIG -c++ $PY_OPT -python -o ${name}_wrap.cpp ${name}.i
-patch -i ${name}_wrap.cpp.patch ${name}_wrap.cpp
 
 ## generate doc
 ./docmatlab2python ./${name}
